@@ -1,0 +1,20 @@
+# <KEY> AC-<n>: <one-line acceptance criterion>
+appId: ${APP_ID}
+tags:
+  - <KEY>
+  - AC-<n>
+  - <platform>
+---
+- launchApp:
+    clearState: false
+- runFlow: ../../_shared/skip-onboarding.yaml
+# Steps that perform the AC
+- tapOn:
+    id: "<element_id>"
+- extendedWaitUntil:
+    visible:
+      id: "<result_id>"
+    timeout: 10000
+# Proof of the expected result
+- assertVisible:
+    id: "<result_id>"
