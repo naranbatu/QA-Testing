@@ -39,6 +39,15 @@ Claude Code дотор:
 ```
 → `atlassian`-ийг сонгоод **өөрийн** Atlassian бүртгэлээр нэвтэрнэ (OAuth). Token хадгалах шаардлагагүй. Jira-д ямар эрхтэй байгаа нь таны бүртгэлээс хамаарна.
 
+Хэрэв claude.ai-ийн **Atlassian** connector аль хэдийн холбогдсон бол plugin түүнийг ашиглана. Энэ тохиолдолд `/mcp` дотор plugin-ий `atlassian` server тусдаа харагдахгүй, энэ нь хэвийн.
+
+**Шинэчлэх** (шинэ хувилбар гарахад):
+```
+claude plugin marketplace update qa-testing
+claude plugin update claude-with-testing@qa-testing
+```
+Дараа нь Claude Code-оо дахин эхлүүлнэ.
+
 > ⚠️ Хэрэв REA-г тусад нь (`npx rea-agents setup` эсвэл `rea@rea` plugin-оор) суулгасан бол хоёр REA server зэрэг асна. Үүнийг `/qa-setup` анхааруулна.
 
 ## 3. Апп бүрийн тохиргоо
