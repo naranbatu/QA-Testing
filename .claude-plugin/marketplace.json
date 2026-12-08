@@ -1,0 +1,13 @@
+{
+  "name": "qa-testing",
+  "owner": { "name": "naranbatu" },
+  "metadata": { "description": "Mobile QA tools for Claude Code", "version": "0.1.0" },
+  "plugins": [
+    {
+      "name": "claude-with-testing",
+      "source": "./plugins/claude-with-testing",
+      "description": "Mobile QA: Jira → Maestro flows, Android/iOS/TV runs, REA security checks, Jira reporting",
+      "version": "0.1.0"
+    }
+  ]
+}

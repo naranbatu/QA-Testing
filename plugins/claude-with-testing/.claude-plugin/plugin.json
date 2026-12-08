@@ -1,0 +1,9 @@
+{
+  "name": "claude-with-testing",
+  "version": "0.1.0",
+  "description": "Mobile QA: Jira ticket → Maestro flow, Android/iOS/TV runs, REA-based security checks, approved Jira reporting",
+  "author": { "name": "naranbatu" },
+  "repository": "https://github.com/naranbatu/QA-Testing",
+  "license": "MIT",
+  "keywords": ["qa", "maestro", "jira", "mobile", "security", "android", "ios", "android-tv"]
+}
