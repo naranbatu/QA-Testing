@@ -5,7 +5,7 @@ description: Use when a mobile QA task touches Jira — reading a ticket's accep
 
 # Jira for mobile QA
 
-Jira is reached through the plugin's `atlassian` MCP server (each QA signs in with their own account via `/mcp`). Reply in Mongolian; Jira text uses the Mongolian templates in `templates/`.
+Jira is reached through an Atlassian MCP server: the plugin's own `atlassian` server, or — if the QA already has the claude.ai **Atlassian** connector — that connector (Claude Code then skips the plugin's duplicate server). Use whichever Atlassian tools are present; each QA signs in with their own account via `/mcp`. If the account only has read access, keep everything as drafts (see below). Reply in Mongolian; Jira text uses the Mongolian templates in `templates/`.
 
 ## Golden rule: nothing is written without approval
 For every write — comment, create issue, link, attachment, transition:
