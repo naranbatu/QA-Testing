@@ -161,3 +161,13 @@ Each command: frontmatter `description`, `argument-hint`; body follows spec §5 
 - [ ] Step 1: `README.md` (Mongolian): what it does, prerequisites + install commands, `/plugin marketplace add naranbatu/QA-Testing`, `/plugin install claude-with-testing@qa-testing`, `/mcp` Atlassian login, `.qa/config.yaml` example, command walkthrough, safety rules, troubleshooting (Node floor, duplicate rea, JADX).
 - [ ] Step 2: `claude plugin validate --strict .` and plugin path; `python3 -m unittest discover -s plugins/claude-with-testing/scripts/tests -v` → all PASS.
 - [ ] Step 3: Commit `docs: add QA README`; `git push -u origin main`.
+
+### Task 8 (addendum, spec §10): `har_analyze.py`
+CLI `python3 -I har_analyze.py <file.har> [--slow-ms 2000] [--big-bytes 1048576]` → JSON `{summary:{requests, hosts:{host:n}, errors, duplicates}, slow[], errors[], duplicates[], cache_missing[], findings[{id,severity,title,evidence,masvs}]}`; exit 2 on unreadable/invalid HAR. Tests with a synthetic HAR: http request → `cleartext-request` high; `?access_token=` → `token-in-url` high masked; body JWT → `secret-in-body`; 500 → errors; same GET ×3 → duplicates; `.png` 200 without cache headers → cache_missing; cookie without Secure → `insecure-cookie` medium.
+
+### Task 9 (addendum): `storage_snapshot.sh` + `storage_analyze.py`
+- `storage_snapshot.sh android|ios <appId> <out_dir> [device]` → writes `<out_dir>/` tree; prints `SKIP|reason` and exit 0 when not debuggable / no container.
+- `storage_analyze.py <dir> [--before <dir>] [--logout]` → JSON `{sizes:{area:bytes}, largest[], diff:{added[],grown[]}, sqlite[{file,tables:{name:rows}}], http_cache[], findings[]}`; with `--logout` any secret finding becomes `token-after-logout` high.
+- Tests: synthetic tree with shared_prefs XML holding a JWT, sqlite db with email column, before/after dirs, logout flag.
+
+### Task 10 (addendum): `app-internals` skill, `/qa-inspect` command, `/qa-run` network/storage wiring, doctor mitmdump check (done in Task 4).

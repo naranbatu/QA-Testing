@@ -176,3 +176,41 @@ REA IPA-г тусгайлан дэмждэггүй. Тиймээс IPA-г зад
 ## 9. Хэлний дүрэм
 - QA-д харагдах бүх зүйл монгол хэлээр: командын гаралт, тайлан, Jira comment/Bug-ийн template, README.
 - Skill болон agent-ийн дотоод заавар англиар бичигдэнэ (найдвартай ажиллуулахын тулд).
+
+## 10. Нэмэлт: Network log ба Cache/Storage (2026-12-08)
+
+QA-д харагддаггүй "арын хэсэг"-ийг ил гаргана. Шийдвэрүүд: mitmproxy-аар автоматаар барих + Charles/Proxyman-ийн HAR-ийг import хийх. Debug болон release build хоёуланг дэмжинэ, build-ийн төрлийг автоматаар тодорхойлно.
+
+### 10.1 Network (HAR)
+- **Барих (`/qa-run`, `network.enabled`):**
+  - `mitmdump -p <port> --set hardump=qa-reports/<KEY>/<platform>/network.har`
+  - Android/TV: `adb shell settings put global http_proxy <mac-ip>:<port>`. Emulator дээр `10.0.2.2:<port>`.
+  - **Proxy-г заавал буцаана:** `adb shell settings put global http_proxy :0`. Энэ алхам алдаа гарсан ч ажиллах ёстой.
+  - iOS simulator macOS-ийн proxy-г ашигладаг. `networksetup`-аар системийн тохиргоог өөрчлөхөөс өмнө QA-аас заавал зөвшөөрөл авна, дараа нь буцаана. Эсвэл QA өөрөө Proxyman-аар бичээд HAR import хийнэ.
+- **CA сертификат:**
+  - iOS simulator: `xcrun simctl keychain booted add-root-cert ~/.mitmproxy/mitmproxy-ca-cert.pem`
+  - Android: QA өөрөө user CA суулгана (заавар README-д).
+  - Release build user CA-д итгэдэггүй. Тиймээс HTTPS-ийн агуулга харагдахгүй, зөвхөн host болон CONNECT-ууд харагдана. Тайланд үүнийг "HTTPS агуулга харагдсангүй (release build)" гэж тэмдэглэнэ.
+- **Шинжилгээ (`har_analyze.py`):**
+  - Ерөнхий тоо: нийт хүсэлт, host тус бүрээр.
+  - Алдаа: 4xx/5xx, хамгийн удаан хүсэлтүүд (> `slow_ms`, анхдагч утга 2000), том хариу (> 1 MB).
+  - Давхардсан ижил GET (cache ажиллахгүй байгаагийн шинж).
+  - Static resource-д cache header (`Cache-Control`/`ETag`/`Expires`) байхгүй.
+  - Аюулгүй байдал: `http://` хүсэлт → High; URL query дотор token/нууц → High; request/response body-д нууц/PII (`secret_rules`) → High/Medium; `Set-Cookie` дээр `Secure`/`HttpOnly` дутуу → Medium.
+- **Import:** `/qa-inspect --har <file.har>`. Charles, Proxyman, Chrome-оос export хийсэн HAR файлыг уншина.
+
+### 10.2 Cache / Storage
+- **Snapshot (`storage_snapshot.sh`):** `/qa-run`-ийн өмнө ба дараа ажиллана.
+  - Android/TV: `adb exec-out run-as <pkg> tar c .` → `storage-<before|after>.tar`. Зөвхөн debuggable build дээр ажиллана. Release build бол алгасаад шалтгааныг нь бичнэ.
+  - iOS simulator: `xcrun simctl get_app_container booted <bundle> data` → `Library/`, `Documents/`, `tmp/`-ийг хуулна.
+- **Шинжилгээ (`storage_analyze.py`):**
+  - Хэмжээ: хавтас тус бүрийн хэмжээ (cache, databases, shared_prefs, Preferences, Caches г.м.), хамгийн том файлууд.
+  - Өөрчлөлт: before/after-ийн ялгаа (шинэ файл, өссөн хэмжээ).
+  - Нууц/PII: SharedPreferences XML, plist, JSON дотор (`secret_rules`) → High (MASVS-STORAGE-1).
+  - SQLite: хүснэгт, мөрийн тоо, text баганын эхний 200 мөрийг шалгана (`sqlite3` stdlib).
+  - HTTP cache (OkHttp `journal`, iOS `Cache.db`) байгаа эсэх, хэмжээ.
+  - **Logout шалгалт:** logout хийсний дараах snapshot-д token үлдсэн бол → High.
+- Олдсон утгуудыг нууцална (§6-ийн адил). Файлын бүтэн агуулгыг тайлан болон Jira-д оруулахгүй.
+
+### 10.3 Тайлан
+`qa-reports/<KEY>/<platform>/network.json|md`, `storage.json|md`. Jira comment-д "Network / Cache" мөр нэмэгдэнэ. Аюулгүй байдлын илэрцүүд нь §6.4-ийн severity-ийн дүрмээр шийдэгдэнэ.
