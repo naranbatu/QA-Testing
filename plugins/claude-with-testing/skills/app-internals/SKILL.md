@@ -35,6 +35,14 @@ Never treat "not visible" as "no problem". List it under "Шалгагдаагү
 5. iOS: the script answers `MANUAL|…`. Ask the QA before changing the macOS proxy:
    `networksetup -setwebproxy Wi-Fi 127.0.0.1 <port>` and `-setsecurewebproxy`; after the run `networksetup -setwebproxystate Wi-Fi off` and `-setsecurewebproxystate Wi-Fi off`. Or let the QA record with Proxyman and import the HAR.
 
+## Apps that ignore the proxy (important)
+Many apps never use the system proxy (Ktor CIO engine, OkHttp with `Proxy.NO_PROXY`, Cronet/QUIC, Flutter's `HttpClient`). Then the HAR has **0 requests** although the app is online. Never report "no network problems" from an empty HAR:
+1. Always run the socket sampler in parallel with Maestro (works on release builds too, no CA needed):
+   `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/app_sockets.py" <appId> --device <serial> --seconds <run length>` → `sockets.json`.
+2. HAR has 0 requests but `sockets.json` shows remote endpoints → report: "Апп системийн proxy-г ашигладаггүй — HTTPS агуулга харагдсангүй", list endpoints (IP, port, reverse DNS), and add a developer request: support the system proxy in debug builds.
+3. Both empty → the app made no network calls during the run (say so).
+To prove the proxy path itself works, open a page in Chrome on the device during a short capture; Chrome traffic in the HAR = proxy OK.
+
 ## Network analysis
 `har_analyze.py` → write `qa-reports/<KEY>/<platform>/network.json` and a Mongolian `network.md`:
 - Ерөнхий: total requests, per host, tunnels-only hosts (HTTPS not decrypted).

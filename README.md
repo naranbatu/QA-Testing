@@ -103,7 +103,9 @@ storage: { enabled: true }
 | Асуудал | Шийдэл |
 |---|---|
 | `OLD\|node` | REA-д Node 24.22.1+ хэрэгтэй: `brew upgrade node` |
-| `WARN\|jadx` | APK decompile-ийн шалгалтууд алгасагдана: `brew install jadx` |
+| `WARN\|jadx` / `WARN\|rea-jadx` | REA-гийн APK decompile хийхэд `jadx-headless-mcp` 0.8.0 JAR хэрэгтэй: татаж аваад SHA-256 (`4b9a01c2…`)-ийг шалгаж, `export REA_JADX_MCP_JAR=/бүтэн/зам.jar` тохируулна. Энэ байхгүй ч `apk_static.py` manifest, сертификат, нууц түлхүүрийн үндсэн шалгалтыг хийнэ |
+| `OK\|maestro` дээр "PATH-д алга" | Шинэ terminal нээх эсвэл `export PATH="$PATH:$HOME/.maestro/bin"` |
+| Network HAR хоосон (0 хүсэлт), гэвч апп онлайн | Апп системийн proxy-г ашигладаггүй (Ktor CIO, `NO_PROXY` г.м.). Тайланд `sockets.json`-оос холбогдсон IP/host-ууд гарна. HTTPS-ийг харахын тулд хөгжүүлэгчдээс debug build-д proxy дэмжлэг нэмүүлнэ |
 | `WARN\|rea-duplicate` | `rea uninstall` эсвэл `/plugin disable rea@rea` |
 | Төхөөрөмжийн интернэт тасарсан | `adb shell settings put global http_proxy :0` |
 | HTTPS харагдахгүй (debug build) | Хөгжүүлэгчээс `network_security_config`-д debug-overrides нэмүүлэх (proxy-setup.md) |

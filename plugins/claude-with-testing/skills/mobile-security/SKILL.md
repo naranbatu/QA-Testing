@@ -13,10 +13,16 @@ Only analyse builds of the company's own apps that the QA received for testing. 
 ## Masking
 Never print, store or send a full secret, token, password or personal value. Use the scripts' `masked_sample` (first 4 chars + `****`). When you quote code or manifest lines as evidence, mask the value the same way.
 
-## Android / TV (APK) — REA
-The plugin starts REA as MCP server `rea` (`rea-agents@7.0.0`). First list the tools it exposes (or `npx -y rea-agents@7.0.0 capabilities --json`) and map them to the checks in `references/android-checks.md`; names in that file are REA capability names, confirm the exact tool names from the live list.
-- APK decompile needs JADX + JDK. If `rea doctor --provider jadx` fails, run the manifest/signature checks only and list decompile-based checks under "Шалгагдаагүй".
-- Fallback for the manifest when REA is unavailable: `apkanalyzer manifest print <apk>` (Android SDK cmdline-tools) or `aapt2 dump xmltree --file AndroidManifest.xml <apk>`.
+## Android / TV (APK)
+**Always run the baseline first** — it needs only Android build-tools (aapt2, apksigner):
+```bash
+python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/apk_static.py" <app.apk>
+```
+It covers manifest (debuggable, cleartext, backup, minSdk, exported components with launcher/permission/library filtering), network security config (incl. user CA / debug-overrides), signing certificate → `build_type` (debug cert = debug build), hard-coded secrets and `http://` hosts in dex/assets, and framework detection. If both a debug and a release APK are available, run it on both and say which findings exist only in debug.
+
+**Then REA** (MCP server `rea`, `rea-agents@7.0.0`) for what needs deeper analysis. Verified REA 7.0.0 CLI names: `inspect-apk-signature`, `inspect-android-package`, `search-android-classes`, `inspect-android-class`, `inspect-android-method`, `decode-android-resources`, `identify-flutter-build`, `inspect-binary-hardening` (native `.so`), `inspect-sqlite-database`. List the MCP tools at runtime and use the matching ones.
+- `inspect-apk-signature`, `inspect-binary-hardening`, `identify-flutter-build` work without extra setup.
+- Everything that decompiles (`inspect-android-package`, class/method inspection, code search for TrustManager/WebView checks A8–A10) needs **`REA_JADX_MCP_JAR`** pointing at the jadx-headless-mcp 0.8.0 JAR (Homebrew `jadx` is not enough; REA does not download it). Without it, list A8–A10 under "Шалгагдаагүй" with that reason — do not claim they passed.
 
 ## iOS (IPA)
 ```bash
@@ -25,7 +31,7 @@ python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/ios_static.py" <build.ipa>
 Then, if REA is available, run its binary-hardening capability on `Payload/<App>.app/<executable>` to confirm the script's PIE/canary/ARC result. Checks and meaning: `references/ios-checks.md`.
 
 ## Runtime logs (all platforms)
-Logs captured by `/qa-run` (`qa-reports/<KEY>/<platform>/device.log`):
+Logs captured by `/qa-run` (`qa-reports/<KEY>/<platform>/device.log`). On Android the log must be the **app's uid only** (`adb logcat --uid=<uid>`): a full-device log is dominated by other processes — in testing, Maestro's own driver produced thousands of false "password" hits.
 ```bash
 python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/logcat_scan.py" qa-reports/<KEY>/<platform>/device.log
 ```

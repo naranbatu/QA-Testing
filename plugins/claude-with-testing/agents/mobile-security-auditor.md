@@ -10,7 +10,7 @@ Input from the caller: artifact path(s), platform, expected appId, build type (m
 Procedure:
 1. Verify the artifact's package/bundle id matches the expected appId. If not, stop and report the mismatch.
 2. Determine build type (debuggable / get-task-allow / debug certificate) and record it.
-3. Android/TV: list the `rea` MCP tools, then run the checks in `references/android-checks.md` (signature, manifest, network security config, decompile-based searches). Confirm each code-search hit by decompiling the method. If JADX/REA is unavailable, use the apkanalyzer/aapt2 fallback for the manifest and list the rest as skipped.
+3. Android/TV: run `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/apk_static.py" <apk>` (baseline; also on the release APK if available, to separate debug-only findings). Then list the `rea` MCP tools and run the remaining checks in `references/android-checks.md` (signature details, native hardening, decompile-based searches). Confirm each code-search hit by decompiling the method. Decompilation needs `REA_JADX_MCP_JAR`; without it list A8–A10 as skipped.
 4. iOS: `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/ios_static.py" <ipa>`; confirm hardening with REA when available.
 5. Merge runtime findings if present: `logcat_scan.py` over `*/device.log`, `findings` from `*/network.json` and `*/storage.json`.
 6. Apply the severity policy (debug-build adjustments included), de-duplicate, and write `security.json` and `security.md` in the output folder.

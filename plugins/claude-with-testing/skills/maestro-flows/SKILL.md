@@ -29,6 +29,17 @@ One acceptance criterion → one flow per platform. Start from `references/flow-
 5. If a device/simulator is connected, confirm ids with `maestro hierarchy` before finalizing; fix flows to match real ids.
 6. Assert outcomes, not just actions: each flow ends with at least one `assertVisible` / `assertNotVisible` that proves the AC.
 7. Use `extendedWaitUntil` for network-loaded content instead of fixed `waitForAnimationToEnd` chains.
+8. To assert that an error does **not** appear, first give it time to appear, then assert:
+   ```yaml
+   - extendedWaitUntil:
+       visible: "Ачаалж чадсангүй"
+       timeout: 10000
+       optional: true
+   - assertNotVisible: "Ачаалж чадсангүй"
+   ```
+   (`extendedWaitUntil: notVisible` passes immediately, before the content has even loaded.)
+9. Flows that need a logged-in account: tag `needs-account`, credentials only via `${QA_USER}` / `${QA_PASS}`. Without an account, run `--exclude-tags needs-account`, and where it makes sense add a guest variant of the AC (e.g. "guest sees no badge") — reported separately, never as the original AC.
+10. Onboarding/welcome carousels: loop with `repeat: while: visible: { id: … }` instead of a fixed number of taps.
 
 ## Platforms
 - **Android:** emulator or USB device via adb.
