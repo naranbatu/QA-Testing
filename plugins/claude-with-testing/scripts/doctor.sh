@@ -29,9 +29,11 @@ version_ge() {
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
-# Maestro
+# Maestro (суулгагч нь ~/.maestro/bin-д тавьж зөвхөн shell rc-д PATH нэмдэг)
 if have maestro; then
   report OK maestro "$(maestro --version 2>/dev/null | head -1)" ""
+elif [ -x "$HOME/.maestro/bin/maestro" ]; then
+  report OK maestro "$("$HOME/.maestro/bin/maestro" --version 2>/dev/null | tail -1)" "PATH-д алга: \$HOME/.maestro/bin/maestro-г бүтэн замаар дуудна"
 else
   report MISSING maestro "" "curl -fsSL https://get.maestro.mobile.dev | bash"
 fi
@@ -98,6 +100,13 @@ if have jadx; then
   report OK jadx "$(jadx --version 2>/dev/null | head -1)" ""
 else
   report WARN jadx "" "APK decompile-д хэрэгтэй: brew install jadx"
+fi
+
+# REA-ийн APK decompile нь jadx-headless-mcp JAR шаардана (brew jadx биш)
+if [ -n "${REA_JADX_MCP_JAR:-}" ] && [ -f "$REA_JADX_MCP_JAR" ]; then
+  report OK rea-jadx "$REA_JADX_MCP_JAR" ""
+else
+  report WARN rea-jadx "" "REA decompile-д REA_JADX_MCP_JAR хэрэгтэй (jadx-headless-mcp 0.8.0, SHA-256 4b9a01c2…). Байхгүй бол apk_static.py ашиглана"
 fi
 
 # mitmproxy (network log) — заавал биш

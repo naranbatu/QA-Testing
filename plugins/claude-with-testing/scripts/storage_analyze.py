@@ -10,9 +10,12 @@ import argparse
 import collections
 import json
 import os
+import fnmatch
 import plistlib
+import shutil
 import sqlite3
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from secret_rules import scan_line  # noqa: E402
@@ -22,6 +25,11 @@ MAX_TEXT = 5 * 1024 * 1024
 SQLITE_MAGIC = b"SQLite format 3\x00"
 ROW_LIMIT = 200
 TOP = 15
+# Files written by common SDKs (Firebase, Google Play services, WorkManager). Their tokens are
+# SDK-managed and low risk; report as info so QA focuses on the app's own storage.
+SDK_FILES = ["*PersistedInstallation*.json", "*com.google.android.gms*", "*FirebaseHeartBeat*",
+             "*com.google.firebase*", "*androidx.work.workdb*", "*com.crashlytics*",
+             "*com.google.android.datatransport*"]
 CREDENTIAL_RULES = {"private-key", "jwt", "bearer-token", "aws-access-key", "google-api-key",
                     "password", "otp"}
 
@@ -66,10 +74,17 @@ def text_of(path, rel):
 
 
 def sqlite_info(path):
-    uri = "file:%s?mode=ro&immutable=1" % path
+    """Read tables from a copy (db + -wal/-shm) so un-checkpointed WAL data is included and the
+    snapshot itself is never modified."""
     tables, texts = {}, []
+    tmp = tempfile.mkdtemp(prefix="qa-sqlite-")
+    copy = os.path.join(tmp, "db")
+    shutil.copyfile(path, copy)
+    for suffix in ("-wal", "-shm"):
+        if os.path.isfile(path + suffix):
+            shutil.copyfile(path + suffix, copy + suffix)
     try:
-        con = sqlite3.connect(uri, uri=True)
+        con = sqlite3.connect(copy)
         try:
             names = [r[0] for r in con.execute("select name from sqlite_master where type='table'")]
             for name in names:
@@ -81,6 +96,8 @@ def sqlite_info(path):
             con.close()
     except sqlite3.DatabaseError:
         return None, []
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     return tables, texts
 
 
@@ -99,6 +116,8 @@ class Findings:
                     fid = "secret-in-storage"
                 else:
                     fid = "pii-in-storage"
+                if any(fnmatch.fnmatch(rel, pat) for pat in SDK_FILES):
+                    fid, severity = "sdk-storage", "info"
                 key = (fid, rel, rule_id)
                 if key in self.counts:
                     self.counts[key]["n"] += 1
@@ -110,6 +129,7 @@ class Findings:
             "secret-in-storage": "Нууц мэдээлэл шифрлэлтгүй хадгалагдсан (%s)",
             "pii-in-storage": "Хувийн мэдээлэл шифрлэлтгүй хадгалагдсан (%s)",
             "token-after-logout": "Logout хийсний дараа нэвтрэх мэдээлэл үлдсэн (%s)",
+            "sdk-storage": "SDK (Firebase/Google) өөрийн хадгалсан утга (%s) — аппын код биш",
         }
         out = []
         for (fid, rel, rule_id), v in self.counts.items():

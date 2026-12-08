@@ -19,6 +19,15 @@ def luhn_ok(digits):
     return total % 10 == 0
 
 
+_NOT_A_PASSWORD = {"true", "false", "null", "none", "undefined", "nil", "yes", "no", "0", "1",
+                   "***", "****", "*****", "<redacted>", "redacted", "hidden"}
+
+
+def _is_password_value(match):
+    value = re.split(r"[:=]", match, maxsplit=1)[1].strip().strip('"').strip()
+    return value.lower() not in _NOT_A_PASSWORD
+
+
 def _is_card(value):
     digits = re.sub(r"\D", "", value)
     return 13 <= len(digits) <= 19 and len(set(digits)) > 1 and luhn_ok(digits)
@@ -36,7 +45,7 @@ RULES = [
     ("aws-access-key", "high", "secret", re.compile(r"\bAKIA[0-9A-Z]{16}\b"), None),
     ("google-api-key", "high", "secret", re.compile(r"\bAIza[0-9A-Za-z\-_]{35}\b"), None),
     ("password", "high", "pii",
-     re.compile(r"(?i)\"?\b(?:password|passwd|pwd)\b\"?\s*[:=]\s*\"?[^\s\",}]{3,}"), None),
+     re.compile(r"(?i)\"?\b(?:password|passwd|pwd)\b\"?\s*[:=]\s*\"?[^\s\",};]{3,}"), _is_password_value),
     ("otp", "high", "pii",
      re.compile(r"(?i)\b(?:otp|verification code|pin)\b\D{0,10}\d{4,6}\b"), None),
     ("card-number", "high", "pii", re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)"), _is_card),

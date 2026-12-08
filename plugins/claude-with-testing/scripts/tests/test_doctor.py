@@ -57,6 +57,25 @@ class DoctorTest(unittest.TestCase):
         _, status = self.run_doctor()
         self.assertEqual(status["maestro"], "OK")
 
+    def test_maestro_in_home_dir_is_found(self):
+        os.makedirs(os.path.join(self.home, ".maestro", "bin"))
+        path = os.path.join(self.home, ".maestro", "bin", "maestro")
+        with open(path, "w") as fh:
+            fh.write("#!/bin/sh\necho 2.13.0\n")
+        os.chmod(path, 0o755)
+        lines, status = self.run_doctor()
+        self.assertEqual(status["maestro"], "OK")
+        self.assertIn("PATH", [l for l in lines if l.startswith("OK|maestro")][0])
+
+    def test_rea_jadx_jar(self):
+        _, status = self.run_doctor()
+        self.assertEqual(status["rea-jadx"], "WARN")
+        jar = os.path.join(self.tmp, "jadx-headless-mcp-0.8.0-all.jar")
+        open(jar, "w").close()
+        env = {"PATH": self.bin + ":/usr/bin:/bin", "HOME": self.home, "REA_JADX_MCP_JAR": jar}
+        out = subprocess.run(["/bin/bash", DOCTOR], capture_output=True, text=True, env=env)
+        self.assertIn("OK|rea-jadx", out.stdout)
+
     def test_duplicate_rea_warning(self):
         with open(os.path.join(self.home, ".claude.json"), "w") as fh:
             json.dump({"mcpServers": {"rea": {"command": "rea"}}}, fh)

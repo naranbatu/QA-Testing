@@ -53,6 +53,11 @@ class ScanTextTest(unittest.TestCase):
         found = secret_rules.scan_text("bat@example.mn AKIAABCDEFGHIJKLMNOP", kinds={"secret"})
         self.assertEqual(rules(found), ["aws-access-key"])
 
+    def test_password_flags_are_not_findings(self):
+        line = "I/Maestro: AccessibilityNodeInfo; password: false; checkable: false"
+        self.assertEqual(secret_rules.scan_text(line), [])
+        self.assertEqual(secret_rules.scan_text('{"password": null, "pwd": "true"}'), [])
+
     def test_clean_text_has_no_findings(self):
         self.assertEqual(secret_rules.scan_text("I/ActivityManager: Start proc 1234:mn.app"), [])
 

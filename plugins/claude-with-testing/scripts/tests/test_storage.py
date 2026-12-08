@@ -100,6 +100,32 @@ class AnalyzeTest(unittest.TestCase):
         self.assertIn("token-after-logout", ids)
         self.assertNotIn("secret-in-storage", ids)
 
+    def test_sqlite_wal_is_read(self):
+        path = os.path.join(self.after, "no_backup", "work.db")
+        os.makedirs(os.path.dirname(path))
+        db = sqlite3.connect(path)
+        db.execute("pragma journal_mode=wal")
+        db.execute("create table jobs (id integer)")
+        db.executemany("insert into jobs values (?)", [(1,), (2,), (3,)])
+        db.commit()
+        # copy while the WAL is still un-checkpointed, as a device snapshot would be
+        snap = os.path.join(self.tmp, "snap")
+        shutil.copytree(self.after, snap)
+        db.close()
+        r = self.run_analyze(snap)
+        tables = {d["file"]: d["tables"] for d in r["sqlite"]}
+        self.assertEqual(tables["no_backup/work.db"], {"jobs": 3})
+        self.assertFalse(os.path.exists(os.path.join(snap, "no_backup", "work.db-journal")))
+
+    def test_known_sdk_token_files_are_info(self):
+        write(os.path.join(self.after, "no_backup",
+                           "PersistedInstallation.W0RFRkFVTFRd+MTo2OTIx.json"),
+              json.dumps({"AuthToken": JWT}))
+        r = self.run_analyze(self.after)
+        sdk = [f for f in r["findings"] if "PersistedInstallation" in f["evidence"]][0]
+        self.assertEqual(sdk["severity"], "info")
+        self.assertIn("SDK", sdk["title"])
+
     def test_missing_dir_exits_2(self):
         out = subprocess.run([sys.executable, "-I", ANALYZE, os.path.join(self.tmp, "nope")],
                              capture_output=True, text=True)
